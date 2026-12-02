@@ -1,0 +1,231 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 1 && slug.size() <= 180 && slug.matches('^[a-z0-9\\-]+$');
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isRootOwner() {
+      return isVerified() && request.auth.token.email == 'islamicpngworld@gmail.com';
+    }
+    function adminDocExists() {
+      return exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function adminDoc() {
+      return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data;
+    }
+    function isSuperAdmin() {
+      return isRootOwner() || (isVerified() && adminDocExists() && adminDoc().role == 'super_admin' && adminDoc().isActive == true);
+    }
+    function isEditorOrAdmin() {
+      return isRootOwner() || (isVerified() && adminDocExists() && adminDoc().role in ['super_admin', 'editor'] && adminDoc().isActive == true);
+    }
+
+    // Validation Blueprints
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role', 'isActive', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'role', 'isActive', 'createdAt'])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role in ['super_admin', 'editor']
+        && data.isActive is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'sortOrder', 'createdAt'])
+        && data.keys().hasOnly(['name', 'slug', 'description', 'thumbnail', 'seoTitle', 'seoDescription', 'sortOrder', 'createdAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && isValidSlug(data.slug)
+        && (!('description' in data) || (data.description is string && data.description.size() <= 600))
+        && (!('thumbnail' in data) || (data.thumbnail is string && data.thumbnail.size() <= 300))
+        && (!('seoTitle' in data) || (data.seoTitle is string && data.seoTitle.size() <= 120))
+        && (!('seoDescription' in data) || (data.seoDescription is string && data.seoDescription.size() <= 320))
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPngImage(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'imagePath', 'thumbnailPath', 'categoryId',
+          'categorySlug', 'categoryName', 'tags', 'width', 'height',
+          'fileSize', 'fileType', 'status', 'isFeatured', 'downloads',
+          'uploadedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'slug', 'description', 'imagePath', 'thumbnailPath', 'categoryId',
+          'categorySlug', 'categoryName', 'tags', 'width', 'height',
+          'fileSize', 'fileType', 'altText', 'seoTitle', 'seoDescription',
+          'status', 'scheduledAt', 'isFeatured', 'downloads',
+          'uploadedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isValidSlug(data.slug)
+        && (!('description' in data) || (data.description is string && data.description.size() <= 2000))
+        && data.imagePath is string && data.imagePath.size() >= 1 && data.imagePath.size() <= 300
+        && data.thumbnailPath is string && data.thumbnailPath.size() >= 1 && data.thumbnailPath.size() <= 300
+        && isValidId(data.categoryId)
+        && isValidSlug(data.categorySlug)
+        && data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 80
+        && data.tags is list && data.tags.size() <= 20 && (data.tags.size() == 0 || data.tags[0] is string)
+        && data.width is number && data.width > 0 && data.width <= 30000
+        && data.height is number && data.height > 0 && data.height <= 30000
+        && data.fileSize is number && data.fileSize > 0 && data.fileSize <= 104857600
+        && data.fileType is string && data.fileType.size() >= 1 && data.fileType.size() <= 40
+        && (!('altText' in data) || (data.altText is string && data.altText.size() <= 200))
+        && (!('seoTitle' in data) || (data.seoTitle is string && data.seoTitle.size() <= 120))
+        && (!('seoDescription' in data) || (data.seoDescription is string && data.seoDescription.size() <= 320))
+        && data.status in ['published', 'draft', 'scheduled']
+        && (!('scheduledAt' in data) || data.scheduledAt == null || data.scheduledAt is timestamp)
+        && data.isFeatured is bool
+        && data.downloads is number && data.downloads >= 0
+        && data.uploadedBy is string && data.uploadedBy.size() >= 1 && data.uploadedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDownloadEvent(data) {
+      return data.keys().hasAll(['imageId', 'categoryId', 'clientFingerprint', 'downloadedAt'])
+        && data.keys().hasOnly(['imageId', 'categoryId', 'clientFingerprint', 'downloadedAt'])
+        && isValidId(data.imageId)
+        && isValidId(data.categoryId)
+        && data.clientFingerprint is string && data.clientFingerprint.size() >= 4 && data.clientFingerprint.size() <= 128
+        && data.downloadedAt == request.time;
+    }
+
+    function isValidSiteSetting(data) {
+      return data.keys().hasAll(['settingKey', 'settingValue', 'isPublic', 'updatedAt'])
+        && data.keys().hasOnly(['settingKey', 'settingValue', 'isPublic', 'updatedAt'])
+        && isValidId(data.settingKey)
+        && data.settingValue is string && data.settingValue.size() <= 8000
+        && data.isPublic is bool
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminActivityLog(data) {
+      return data.keys().hasAll(['adminUid', 'adminEmail', 'action', 'targetType', 'createdAt'])
+        && data.keys().hasOnly(['adminUid', 'adminEmail', 'action', 'targetType', 'targetId', 'details', 'createdAt'])
+        && data.adminUid == request.auth.uid
+        && data.adminEmail is string && data.adminEmail.size() >= 3 && data.adminEmail.size() <= 160
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && data.targetType is string && data.targetType.size() >= 1 && data.targetType.size() <= 60
+        && (!('targetId' in data) || (data.targetId is string && data.targetId.size() <= 128))
+        && (!('details' in data) || (data.details is string && data.details.size() <= 500))
+        && data.createdAt == request.time;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'subject', 'message', 'createdAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 200
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 3000
+        && data.createdAt == request.time;
+    }
+
+    // Connection check doc
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Admins (PII isolated: readable only by owner or Super Admin; writable by Super Admin)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isSuperAdmin() || (isSignedIn() && request.auth.uid == adminId));
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(adminId) && isSuperAdmin() && isValidAdminUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(adminId) && isSuperAdmin() && isValidAdminUser(incoming()) && incoming().createdAt == existing().createdAt && incoming().uid == existing().uid;
+      allow delete: if isValidId(adminId) && isSuperAdmin() && adminId != request.auth.uid;
+    }
+
+    // Categories (Public read; Admin/Editor write)
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isValidId(categoryId) && isEditorOrAdmin() && isValidCategory(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(categoryId) && isEditorOrAdmin() && isValidCategory(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(categoryId) && isEditorOrAdmin();
+    }
+
+    // Images (Public read when published or scheduled time passed; Admin/Editor write; public +1 download increment)
+    match /images/{imageId} {
+      allow get: if isValidId(imageId) && (
+        existing().status == 'published'
+        || (existing().status == 'scheduled' && existing().scheduledAt != null && existing().scheduledAt <= request.time)
+        || isEditorOrAdmin()
+      );
+      allow list: if resource.data.status == 'published'
+        || (resource.data.status == 'scheduled' && resource.data.scheduledAt != null && resource.data.scheduledAt <= request.time)
+        || isRootOwner()
+        || (isVerified() && resource.data.uploadedBy == request.auth.uid);
+      allow create: if isValidId(imageId) && isEditorOrAdmin() && isValidPngImage(incoming())
+        && incoming().uploadedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
+      allow update: if isValidId(imageId) && isValidPngImage(incoming()) && (
+        (
+          isEditorOrAdmin()
+          && incoming().createdAt == existing().createdAt
+          && incoming().uploadedBy == existing().uploadedBy
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/categories/$(incoming().categoryId))
+        )
+        || (
+          (existing().status == 'published' || (existing().status == 'scheduled' && existing().scheduledAt != null && existing().scheduledAt <= request.time))
+          && incoming().diff(existing()).affectedKeys().hasOnly(['downloads'])
+          && incoming().downloads == existing().downloads + 1
+        )
+      );
+      allow delete: if isValidId(imageId) && isEditorOrAdmin();
+    }
+
+    // Download events (Public create with valid existing image; Admin read for analytics)
+    match /downloads/{downloadId} {
+      allow get: if isValidId(downloadId) && isEditorOrAdmin();
+      allow list: if isRootOwner();
+      allow create: if isValidId(downloadId)
+        && isValidDownloadEvent(incoming())
+        && exists(/databases/$(database)/documents/images/$(incoming().imageId));
+    }
+
+    // Site settings (Public settings readable by all; private/all managed by Super Admin)
+    match /siteSettings/{settingKey} {
+      allow get: if isValidId(settingKey) && (existing().isPublic == true || isSuperAdmin());
+      allow list: if resource.data.isPublic == true || isRootOwner();
+      allow create, update: if isValidId(settingKey) && isSuperAdmin() && isValidSiteSetting(incoming()) && incoming().settingKey == settingKey;
+      allow delete: if isValidId(settingKey) && isSuperAdmin();
+    }
+
+    // Admin activity logs
+    match /adminActivityLogs/{logId} {
+      allow get: if isValidId(logId) && isEditorOrAdmin();
+      allow list: if isRootOwner();
+      allow create: if isValidId(logId) && isEditorOrAdmin() && isValidAdminActivityLog(incoming());
+    }
+
+    // Contact messages
+    match /contactMessages/{messageId} {
+      allow get: if isValidId(messageId) && isEditorOrAdmin();
+      allow list: if isRootOwner();
+      allow create: if isValidId(messageId) && isValidContactMessage(incoming());
+      allow delete: if isValidId(messageId) && isSuperAdmin();
+    }
+  }
+}
