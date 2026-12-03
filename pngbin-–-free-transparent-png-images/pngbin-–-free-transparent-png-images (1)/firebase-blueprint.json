@@ -1,0 +1,488 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized PNGbin administrator or editor account with role-based permissions.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the admin or editor.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "editor"],
+          "description": "Access level within the admin dashboard."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether this admin account is active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Account creation timestamp."
+        }
+      },
+      "required": ["uid", "name", "email", "role", "isActive", "createdAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "PNG image category with SEO metadata and display order.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "thumbnail": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "seoTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "seoDescription": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "slug", "sortOrder", "createdAt"]
+    },
+    "PngImage": {
+      "title": "PngImage",
+      "description": "Transparent PNG catalog entry with dimensions, SEO metadata, and download counter.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "imagePath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "thumbnailPath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categorySlug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "categoryName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 20 lowercase search tags."
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "fileSize": {
+          "type": "number"
+        },
+        "fileType": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "altText": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "seoTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "seoDescription": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft", "scheduled"]
+        },
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "isFeatured": {
+          "type": "boolean"
+        },
+        "downloads": {
+          "type": "number"
+        },
+        "uploadedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "slug",
+        "imagePath",
+        "thumbnailPath",
+        "categoryId",
+        "categorySlug",
+        "categoryName",
+        "tags",
+        "width",
+        "height",
+        "fileSize",
+        "fileType",
+        "status",
+        "isFeatured",
+        "downloads",
+        "uploadedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VectorFile": {
+      "title": "VectorFile",
+      "description": "Free downloadable CorelDRAW (.cdr) and editable vector graphic catalog entry.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "format": {
+          "type": "string",
+          "enum": ["CDR", "AI", "EPS", "SVG", "PDF", "ZIP"]
+        },
+        "filePath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "previewPath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "originalFilename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categorySlug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "categoryName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 20 lowercase search tags."
+        },
+        "fileSize": {
+          "type": "number"
+        },
+        "softwareNote": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "seoTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "seoDescription": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft", "scheduled"]
+        },
+        "downloads": {
+          "type": "number"
+        },
+        "uploadedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "slug",
+        "format",
+        "filePath",
+        "previewPath",
+        "originalFilename",
+        "categoryId",
+        "categorySlug",
+        "categoryName",
+        "tags",
+        "fileSize",
+        "status",
+        "downloads",
+        "uploadedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DownloadEvent": {
+      "title": "DownloadEvent",
+      "description": "Analytics record for a PNG download event.",
+      "type": "object",
+      "properties": {
+        "imageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientFingerprint": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128
+        },
+        "downloadedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["imageId", "categoryId", "clientFingerprint", "downloadedAt"]
+    },
+    "SiteSetting": {
+      "title": "SiteSetting",
+      "description": "Configurable site settings, ad placements, and analytics configuration.",
+      "type": "object",
+      "properties": {
+        "settingKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "settingValue": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["settingKey", "settingValue", "isPublic", "updatedAt"]
+    },
+    "AdminActivityLog": {
+      "title": "AdminActivityLog",
+      "description": "Audit trail of admin actions.",
+      "type": "object",
+      "properties": {
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "adminEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "targetType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["adminUid", "adminEmail", "action", "targetType", "createdAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Visitor inquiry submitted via Contact Us page.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 3000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "email", "subject", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Role assignments for Super Admins and Editors."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Publicly readable categories managed exclusively by admins."
+    },
+    "/images/{imageId}": {
+      "schema": { "$ref": "#/entities/PngImage" },
+      "description": "Transparent PNG catalog items; published items are public, drafts/scheduled are admin-only."
+    },
+    "/vectors/{vectorId}": {
+      "schema": { "$ref": "#/entities/VectorFile" },
+      "description": "CDR and editable vector file catalog items; published items are public, drafts are admin-only."
+    },
+    "/downloads/{downloadId}": {
+      "schema": { "$ref": "#/entities/DownloadEvent" },
+      "description": "Download analytics log entries."
+    },
+    "/siteSettings/{settingKey}": {
+      "schema": { "$ref": "#/entities/SiteSetting" },
+      "description": "Site-wide configuration, AdSense slots, and GA4 settings."
+    },
+    "/adminActivityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminActivityLog" },
+      "description": "Admin audit logs."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Contact Us submissions readable only by admins."
+    }
+  }
+}
